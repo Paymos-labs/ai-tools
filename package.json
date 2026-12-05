@@ -1,0 +1,114 @@
+{
+  "name": "@paymos/ai-tools",
+  "version": "1.0.0",
+  "description": "Official TypeScript and JavaScript AI agent tools for the Paymos Merchant API (Vercel AI SDK v4/v5, OpenAI Function Calling & Responses API, LangChain.js) with Payment (pk_*) / Payout (rk_*) key separation and least-privilege defaults.",
+  "keywords": [
+    "paymos",
+    "ai",
+    "ai-sdk",
+    "vercel-ai",
+    "openai",
+    "langchain",
+    "agents",
+    "payments",
+    "stablecoins",
+    "usdt",
+    "usdc",
+    "crypto"
+  ],
+  "homepage": "https://paymos.io/docs/server-sdks",
+  "bugs": "https://github.com/Paymos-labs/ai-tools/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Paymos-labs/ai-tools.git"
+  },
+  "license": "MIT",
+  "author": "Paymos Labs <support@paymos.io>",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./ai-sdk": {
+      "import": {
+        "types": "./dist/adapters/ai-sdk.d.ts",
+        "default": "./dist/adapters/ai-sdk.js"
+      },
+      "require": {
+        "types": "./dist/adapters/ai-sdk.d.cts",
+        "default": "./dist/adapters/ai-sdk.cjs"
+      }
+    },
+    "./openai": {
+      "import": {
+        "types": "./dist/adapters/openai.d.ts",
+        "default": "./dist/adapters/openai.js"
+      },
+      "require": {
+        "types": "./dist/adapters/openai.d.cts",
+        "default": "./dist/adapters/openai.cjs"
+      }
+    },
+    "./langchain": {
+      "import": {
+        "types": "./dist/adapters/langchain.d.ts",
+        "default": "./dist/adapters/langchain.js"
+      },
+      "require": {
+        "types": "./dist/adapters/langchain.d.cts",
+        "default": "./dist/adapters/langchain.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsup",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "prepack": "npm run check && npm run build && npm test"
+  },
+  "dependencies": {
+    "@paymos/sdk": "^2.7.1"
+  },
+  "peerDependencies": {
+    "ai": ">=4.0.0 <7.0.0",
+    "@langchain/core": ">=0.3.0 <2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ai": {
+      "optional": true
+    },
+    "@langchain/core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.4"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

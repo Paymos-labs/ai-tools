@@ -1,0 +1,99 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Verify immutable release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          expected="${GITHUB_REF_NAME#v}"
+          actual="$(node -p 'require("./package.json").version')"
+          test "$actual" = "$expected"
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+      - run: npm run check
+      - run: npm run build
+      - run: npm test
+      - run: npm audit --audit-level=high
+      - name: Test packed ESM and CommonJS entry points
+        run: |
+          mkdir -p /tmp/paymos-package /tmp/paymos-consumer
+          npm pack --pack-destination /tmp/paymos-package
+          cd /tmp/paymos-consumer
+          npm init -y >/dev/null
+          npm install /tmp/paymos-package/paymos-ai-tools-*.tgz >/dev/null
+          node -e '
+            const root = require("@paymos/ai-tools");
+            const aiSdk = require("@paymos/ai-tools/ai-sdk");
+            const openai = require("@paymos/ai-tools/openai");
+            const lc = require("@paymos/ai-tools/langchain");
+            const client = { system: { time: async () => ({ serverTime: 1 }) }, invoices: { create: async () => ({}) } };
+            (async () => {
+              let err;
+              try {
+                await aiSdk.createPaymosVercelTools({ paymentClient: client }).create_invoice.execute({});
+              } catch (e) {
+                err = e;
+              }
+              const ok =
+                typeof root.createPaymosTools === "function" &&
+                typeof aiSdk.createPaymosVercelTools === "function" &&
+                typeof aiSdk.createPaymosVercelV4Tools === "function" &&
+                typeof openai.createPaymosOpenAITools === "function" &&
+                typeof lc.createPaymosLangChainTools === "function" &&
+                err instanceof root.ToolValidationError &&
+                err instanceof root.PaymosToolError;
+              process.exit(ok ? 0 : 1);
+            })();
+          '
+          node --input-type=module -e '
+            import { createPaymosTools, PaymosToolError, ToolValidationError } from "@paymos/ai-tools";
+            import { createPaymosVercelTools, createPaymosVercelV4Tools } from "@paymos/ai-tools/ai-sdk";
+            import { createPaymosOpenAITools } from "@paymos/ai-tools/openai";
+            import { createPaymosLangChainTools } from "@paymos/ai-tools/langchain";
+            const client = { system: { time: async () => ({ serverTime: 1 }) }, invoices: { create: async () => ({}) } };
+            let err;
+            try {
+              await createPaymosVercelTools({ paymentClient: client }).create_invoice.execute({});
+            } catch (e) {
+              err = e;
+            }
+            const ok =
+              typeof createPaymosTools === "function" &&
+              typeof createPaymosVercelTools === "function" &&
+              typeof createPaymosVercelV4Tools === "function" &&
+              typeof createPaymosOpenAITools === "function" &&
+              typeof createPaymosLangChainTools === "function" &&
+              err instanceof ToolValidationError &&
+              err instanceof PaymosToolError;
+            process.exit(ok ? 0 : 1);
+          '
+          cd "$GITHUB_WORKSPACE"
+      - run: npm publish --access public
